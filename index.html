@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gaurav | AI</title>
+<title>GAURAV | AI</title>
 
 <style>
 * {
@@ -115,12 +115,18 @@ button:hover {
   background: #bbb;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 #reply {
   color: #ddd;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
   margin-top: 18px;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 footer {
@@ -154,12 +160,19 @@ footer {
   <div class="chat-box">
     <p>START A CONVERSATION</p>
 
-    <div class="chat">
-      <input id="message" placeholder="Ask me anything...">
-      <button onclick="send()">SEND</button>
-    </div>
+    <form class="chat" id="chatForm">
+      <input
+        id="message"
+        type="text"
+        placeholder="Ask me anything..."
+        maxlength="2000"
+        autocomplete="off"
+        required
+      >
+      <button id="sendButton" type="submit">SEND</button>
+    </form>
 
-    <div id="reply"></div>
+    <div id="reply" aria-live="polite"></div>
   </div>
 
   <footer>
@@ -169,17 +182,48 @@ footer {
 </div>
 
 <script>
-function send() {
-  const input = document.getElementById("message");
+const form = document.getElementById("chatForm");
+const input = document.getElementById("message");
+const reply = document.getElementById("reply");
+const button = document.getElementById("sendButton");
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
   const message = input.value.trim();
 
   if (!message) return;
 
-  document.getElementById("reply").textContent =
-    "Message received: " + message;
+  button.disabled = true;
+  button.textContent = "THINKING...";
+  reply.textContent = "GAURAV AI is thinking...";
 
-  input.value = "";
-}
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Something went wrong.");
+    }
+
+    reply.textContent = data.reply || "No response received.";
+    input.value = "";
+
+  } catch (error) {
+    reply.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "SEND";
+  }
+});
 </script>
+
 </body>
 </html>
